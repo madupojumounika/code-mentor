@@ -1,185 +1,157 @@
-## 🚀💻 CodeMentor – AI-Powered Code Interview Coach & Skill Development Platform
+<div align="center">
 
-A production-grade MERN + AI system that simulates real coding interviews with automated feedback and performance analytics.
+<img src="./frontend/public/og-banner.jpg" alt="CodeMentor Banner" width="100%" />
 
-A modern **full-stack coding practice and skill tracking platform** built with the MERN stack.  
-It helps users solve problems, track topic-wise progress, identify weak areas, and receive intelligent AI-based feedback.
+# CodeMentor — 350+ DSA Sheet, Multi-Language IDE & AI Code Coach
 
-This project focuses on real-world backend architecture, analytics dashboards, and AI integration.
+**A full-stack MERN + Docker + Groq AI coding practice and technical interview platform** featuring 353 curated pattern-first DSA problems, LeetCode redirects, an online multi-language compiler (JavaScript, Python, Java, C++), mock interviews, skill analytics, and dynamic AI code reviews.
 
----
+[![Live App](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://code-mentor-roan.vercel.app)
+[![Backend API](https://img.shields.io/badge/API-Render_Docker-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://code-mentor-api.onrender.com/api/test)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Node.js](https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Express.js](https://img.shields.io/badge/Express-4.22-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![Docker](https://img.shields.io/badge/Docker-Multi--Lang_Runner-2496ED?style=for-the-badge&logo=docker&logoColor=white)](./backend/Dockerfile)
+[![Groq AI](https://img.shields.io/badge/Groq-Dynamic_LLM_Review-EA580C?style=for-the-badge)](https://groq.com)
 
-## ✨ Features
-
-- 🔐 Secure JWT Authentication (Login / Register)
-- 🧠 AI-powered code feedback system
-- 📊 Skill accuracy distribution dashboard
-- 📈 Topic-wise progress tracking (Array, String, HashMap, etc.)
-- 🎯 Weak area detection
-- 🧩 Coding problem simulator
-- 🎨 Modern responsive UI with Dark Mode
-- ⚡ Real-time performance updates
-- 🚀 Built to simulate real-world coding interviews with AI-driven evaluation
+</div>
 
 ---
 
-## 🛠 Tech Stack
+## Key Features
 
-### Frontend
-- React.js
-- Context API
-- Axios
-- Tailwind CSS
-
-### Backend
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- JWT Authentication
-- Groq SDK
-
-### Tools & Platforms
-- Git & GitHub
-- MongoDB Atlas
-- Postman
-
-### Deployment (Planned)
-- Vercel (Frontend)
-- Render (Backend)
+- **353-Problem DSA Sheet (`/problems` & `/paths`)**: Pattern-organized catalog covering *Blind 75*, *NeetCode 150*, *Striver SDE*, and *LeetCode Top 150* with direct LeetCode redirects, bookmarks, personal notes, solve tracking, and company tags.
+- **Multi-Language Coding Simulator & IDE (`/simulator`)**: Run and submit **JavaScript, Python, Java, and C++** solutions against JSON test cases or custom arguments. Includes `ListNode` / `TreeNode` builders, in-place `void` mutation support, separated `stdout` debug logs, unordered/float comparison, and an automatic in-browser JavaScript runner fallback (`browserJsRunner.js`).
+- **Dynamic Groq AI + Rule-Based Code Review (`/feedback`)**: Automatically discovers active Groq chat models (`llama-3.3-70b-versatile`, etc.), analyzes submitted code against real test pass/fail results, and produces structured JSON scores (`Efficiency`, `Code Readability`, `Edge Cases`), actual vs. optimal Big-O complexity, and line-by-line feedback.
+- **Mock Interviews (`/interview`) & Skill Analytics (`/dashboard`, `/skills`)**: Timed practice sessions, topic accuracy tracking, streak history, Recharts visualizations, and a global **Leaderboard (`/leaderboard`)**.
+- **Warm Cream & Obsidian Dark UI**: Accessible light/dark themes with responsive navigation and JWT authentication.
 
 ---
 
-## 🏗 System Architecture
+## System Architecture Flowchart
 
-### High-Level Flow
-
-```
-Client (React)
-     ↓
-Axios API Calls
-     ↓
-Express Server (Node.js)
-     ↓
-Controllers (Business Logic)
-     ↓
-MongoDB Database
-     ↓
-Groq (LLaMA 3.1)
+```mermaid
+flowchart TD
+    User["Developer Browser (React + Tailwind CSS)"] -->|"Auth, Sheet, Simulator & Analytics"| Axios["Axios Client (JWT + Auto Local/Remote Routing)"]
+    User -->|"Offline / Instant JS Fallback"| BrowserJS["In-Browser JS Test Runner (browserJsRunner.js)"]
+    Axios -->|"REST API (/api/*)"| Express["Express API Server (Render Docker / Node 20)"]
+    Express --> AuthMW["JWT Auth Middleware & Controllers"]
+    Express --> Loader["Problem Loader & Seeder (353 Catalog + MongoDB)"]
+    Express --> Runner["Multi-Language Runner (codeWrapper.js)"]
+    Express --> AI["AI + Rule Code Reviewer (analyzeSubmission.js)"]
+    AuthMW --> Mongo[("MongoDB Atlas (Users, Problems, Submissions)")]
+    Loader --> Mongo
+    Runner -->|"Node / Python3 / OpenJDK javac / g++"| Sandbox["Isolated Temp Workspace Batch Execution"]
+    AI -->|"Dynamic Model Discovery"| Groq["Groq Chat Completions API"]
+    AI -->|"Fallback / Verification"| Rule["Rule-Based Analyzer (ruleAnalyzer.js)"]
 ```
 
-This layered architecture ensures scalability, maintainability, and separation of concerns.
+---
+
+## Code Submission & AI Review Pipeline
+
+```mermaid
+flowchart LR
+    Submit["1. Submit Code + Problem ID"] --> Resolve["2. Resolve Problem & 2+ JSON Test Cases"]
+    Resolve --> Compile["3. Single-Compile & Run (JS / Py / Java / C++)"]
+    Compile --> Judge["4. LeetCode Judge (Exact, Unordered, Float 1e-5, Stdout Split)"]
+    Judge --> RuleEval["5. Rule Analyzer (Pass/Fail, Stub & Loop Complexity)"]
+    Judge --> GroqEval["6. Groq AI (Numbered Code + Execution Ground Truth)"]
+    RuleEval --> Merge["7. Structured Review JSON (1-10 Scores, Big-O, Line Tips)"]
+    GroqEval --> Merge
+    Merge --> Save[("8. Save Submission, Update User Skills & Streak")]
+```
 
 ---
 
-## 📌 Use Case
+## Tech Stack
 
-This project is intended for:
-
-- 💻 Practicing full-stack MERN development  
-- 🧠 Learning AI API integration  
-- 📊 Building analytics dashboards  
-- 🏗️ Understanding backend architecture  
-- 📈 Strengthening GitHub portfolio  
-
----
-
-## 🧠 AI Feedback Workflow
-
-1. User submits coding solution  
-2. Backend validates solution  
-3. Rule-based analyzer evaluates structure  
-4. AI (Groq LLaMA 3.1) analyzes code submissions and returns structured evaluation in JSON format including:
-- Efficiency score
-- Code readability analysis
-- Edge case detection
-- Complexity analysis
-- Learning suggestions
-5. Feedback displayed in dashboard  
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, React Router v6, Tailwind CSS, CodeMirror / Monaco Editor, Recharts, Framer Motion, Axios |
+| **Backend** | Node.js 20, Express.js, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `groq-sdk` |
+| **Compilers & Runtime** | Docker (`node:20-bookworm-slim`), OpenJDK (`javac` / `java`), GCC (`g++` C++17), Python 3 |
+| **Database & Hosting** | MongoDB Atlas, Vercel (Frontend), Render Docker Web Service (Backend) |
 
 ---
 
-## 📊 Skill Dashboard System
+## Project Structure
 
-- Automatically updates topic accuracy  
-- Tracks date-wise activity  
-- Calculates weak areas  
-- Displays skill distribution charts  
-- Shows progress bars per topic  
+```text
+code-mentor/
+├── backend/
+│   ├── controllers/        # Auth, dashboard, feedback, leaderboard, problems, simulator
+│   ├── middleware/         # JWT protect middleware
+│   ├── models/             # User, Problem, Submission schemas
+│   ├── routes/             # Express route definitions
+│   ├── utils/              # codeWrapper, analyzeSubmission, ruleAnalyzer, 353 DSA catalog
+│   ├── Dockerfile          # Node 20 + Python 3 + OpenJDK + g++ container
+│   └── server.js           # Express app, CORS, MongoDB connection & startup seeder
+└── frontend/
+    ├── public/             # og-banner.jpg, favicon.svg, index.html (OG/Twitter meta), manifest
+    └── src/
+        ├── api/            # Axios client (localhost vs Render) & auth endpoints
+        ├── components/     # Navbars, AppLayout, CodeEditor, Button, Card
+        ├── context/        # AuthContext (JWT expiry handling) & ThemeContext
+        ├── data/           # 353-problem DSA catalog & remote merge helpers
+        ├── pages/          # Home, Problems, LearningPaths, CodingSimulator, AIFeedback, etc.
+        └── utils/          # browserJsRunner.js (in-browser JS & TreeNode/ListNode judge)
+```
 
 ---
 
-## ⚙️ Installation & Setup
+## Local Development Setup
 
-### Clone the repository:
+### Prerequisites
+- **Node.js 18+**
+- **MongoDB Atlas URI** (or local MongoDB)
+- Optional for Python/Java/C++ execution on localhost: **Python 3**, **JDK (`javac`)**, and **`g++`** *(in WSL/Ubuntu: `sudo apt update && sudo apt install -y default-jdk g++ python3`)*
 
+### 1. Clone & Start Backend
 ```bash
 git clone https://github.com/madupojumounika/code-mentor.git
-cd code-mentor
-```
-
-### Backend Setup
-
-```bash
-cd backend
+cd code-mentor/backend
 npm install
 ```
 
-Create a `.env` file inside backend:
-
-```
+Create `backend/.env`:
+```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_secret_key
 GROQ_API_KEY=your_groq_api_key
 ```
 
-Run backend:
-
+Run the backend:
 ```bash
-node server.js
+npm start
 ```
 
----
-
-### Frontend Setup
-
-Open new terminal:
-
+### 2. Start Frontend
+Open a second terminal:
 ```bash
-cd frontend
+cd code-mentor/frontend
 npm install
 npm start
 ```
 
----
-
-## 🚧 Project Status
-
-This project is actively being developed.  
-New features and improvements are continuously being added.
+On `http://localhost:3000`, `axios.jsx` automatically connects to `http://localhost:5000/api`.
 
 ---
 
-## 🚀 Future Enhancements
+## Deployment
 
-- 🏆 Leaderboard system
-- 📈 Weekly performance analytics
-- 🎖️ Achievement badges
-- 🌐 Deployment with CI/CD
-- 🧑‍🤝‍🧑 Peer comparison analytics
-- 📊 Advanced performance charts
- 
+- **Backend (Render Docker):** Create a Web Service with Root Directory `backend`, Runtime **Docker** (uses [backend/Dockerfile](./backend/Dockerfile)), and set `MONGO_URI`, `JWT_SECRET`, and `GROQ_API_KEY`.
+- **Frontend (Vercel):** Connect the repository with Root Directory `frontend` and set `REACT_APP_API_URL` to your Render backend URL.
+
 ---
 
-## 📫 Connect With Me
+## Connect With Me
 
-- 💼 LinkedIn: https://www.linkedin.com/in/mounikamadupoju/
-- 🐦 Twitter (X): https://x.com/Mouni_Madupoju
-- 📧 Email: madupojumounika0@gmail.com
- 
----
+- LinkedIn: https://www.linkedin.com/in/mounikamadupoju/
+- Twitter (X): https://x.com/Mouni_Madupoju
+- Email: madupojumounika0@gmail.com
 
-## ⭐ Support
-
-If you found this project helpful, consider giving it a ⭐ on GitHub.
+If you found this project helpful, consider giving it a star on GitHub!
