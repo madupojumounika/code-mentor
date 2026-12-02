@@ -35,11 +35,18 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest?._retry) {
+    const reqUrl = String(originalRequest?.url || "");
+    const isAuthEndpoint = reqUrl.includes("/auth/login") || reqUrl.includes("/auth/register");
+
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
       const refreshToken = localStorage.getItem("refreshToken");
       if (!refreshToken || refreshToken === "undefined") {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+        window.dispatchEvent(new Event("auth:expired"));
         return Promise.reject(error);
       }
 
@@ -56,6 +63,8 @@ api.interceptors.response.use(
       } catch (err) {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
+        localStorage.removeItem("user");
+        window.dispatchEvent(new Event("auth:expired"));
         window.location.href = "/login";
         return Promise.reject(err);
       }
