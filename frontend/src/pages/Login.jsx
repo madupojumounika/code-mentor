@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/Button";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaCheckCircle } from "react-icons/fa";
 
 const Login = () => {
@@ -140,6 +141,16 @@ const Login = () => {
           <Button type="submit" disabled={loading} className="w-full mt-6 py-3 text-sm">
             {loading ? "Signing in..." : "Sign in"}
           </Button>
+
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-cream-300 dark:bg-obsidian-800" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+              or continue with
+            </span>
+            <div className="h-px flex-1 bg-cream-300 dark:bg-obsidian-800" />
+          </div>
+
+          <GoogleAuthButton mode="signin" onError={setError} />
 
           <p className="text-sm text-stone-500 dark:text-stone-400 text-center mt-6">
             New to CodeMentor?{" "}

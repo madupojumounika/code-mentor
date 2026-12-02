@@ -7,6 +7,8 @@ const serializeUser = (user) => ({
   userId: user._id,
   name: user.name,
   email: user.email,
+  avatar: user.avatar || "",
+  authProvider: user.authProvider || "local",
   targetRole: user.targetRole || "Software Engineer",
   preferredLanguage: user.preferredLanguage || "javascript",
   bio: user.bio || "",
@@ -65,6 +67,11 @@ export const loginUser = async (req, res) => {
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials" });
     }
+    if (!user.password) {
+      return res.status(400).json({
+        message: "This account uses Google Sign-In. Please continue with Google.",
+      });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
@@ -84,6 +91,105 @@ export const loginUser = async (req, res) => {
   } catch (err) {
     console.error("Error in loginUser:", err);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const getGoogleConfig = (req, res) => {
+  const clientId = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+  res.json({ enabled: Boolean(clientId), clientId });
+};
+
+export const googleAuth = async (req, res) => {
+  try {
+    const { credential, accessToken } = req.body || {};
+    if (!credential && !accessToken) {
+      return res.status(400).json({ message: "Google token is required" });
+    }
+
+    let profile = null;
+
+    if (credential) {
+      const resp = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(
+          credential
+        )}`
+      );
+      if (!resp.ok) {
+        return res.status(401).json({ message: "Invalid Google credential" });
+      }
+      const data = await resp.json();
+      const expectedAud = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+      if (expectedAud && data.aud !== expectedAud) {
+        return res.status(401).json({ message: "Google client ID mismatch" });
+      }
+      if (data.email_verified !== "true" && data.email_verified !== true) {
+        return res.status(401).json({ message: "Google email is not verified" });
+      }
+      profile = {
+        googleId: data.sub,
+        email: String(data.email || "").trim().toLowerCase(),
+        name: String(data.name || data.email?.split("@")[0] || "Coder").trim(),
+        avatar: data.picture || "",
+      };
+    } else {
+      const resp = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!resp.ok) {
+        return res.status(401).json({ message: "Invalid Google access token" });
+      }
+      const data = await resp.json();
+      if (!data.email || data.email_verified === false) {
+        return res.status(401).json({ message: "Google email is not verified" });
+      }
+      profile = {
+        googleId: data.sub,
+        email: String(data.email).trim().toLowerCase(),
+        name: String(data.name || data.email.split("@")[0] || "Coder").trim(),
+        avatar: data.picture || "",
+      };
+    }
+
+    if (!profile?.email) {
+      return res.status(400).json({ message: "Could not read Google email" });
+    }
+
+    let user =
+      (profile.googleId && (await User.findOne({ googleId: profile.googleId }))) ||
+      (await User.findOne({ email: profile.email }));
+
+    if (!user) {
+      user = await User.create({
+        name: profile.name,
+        email: profile.email,
+        googleId: profile.googleId,
+        avatar: profile.avatar,
+        authProvider: "google",
+      });
+    } else {
+      let dirty = false;
+      if (profile.googleId && !user.googleId) {
+        user.googleId = profile.googleId;
+        dirty = true;
+      }
+      if (profile.avatar && !user.avatar) {
+        user.avatar = profile.avatar;
+        dirty = true;
+      }
+      if (dirty) await user.save();
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.json({
+      token,
+      ...serializeUser(user),
+    });
+  } catch (err) {
+    console.error("Error in googleAuth:", err);
+    res.status(500).json({ message: "Google authentication failed" });
   }
 };
 

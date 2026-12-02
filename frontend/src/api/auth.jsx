@@ -23,6 +23,21 @@ export const registerUser = async ({ name, email, password }) => {
   return { ...res.data, token };
 };
 
+// GOOGLE AUTH
+export const getGoogleAuthConfig = async () => {
+  const res = await api.get("/auth/google-config");
+  return res.data;
+};
+
+export const googleAuthUser = async ({ credential, accessToken }) => {
+  const res = await api.post("/auth/google", { credential, accessToken });
+  const token = res.data.token || res.data.accessToken;
+  if (token) {
+    localStorage.setItem("accessToken", token);
+  }
+  return { ...res.data, token };
+};
+
 // GET PROFILE
 export const getProfile = async () => {
   const res = await api.get("/user/profile");
