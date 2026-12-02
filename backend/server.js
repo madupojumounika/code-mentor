@@ -15,14 +15,29 @@ import { seedDatabaseIfEmpty } from "./utils/problemSeeder.js";
 
 const app = express();
 
-// CORS
+// CORS — allow localhost, Vercel production & preview URLs, and optional FRONTEND_URL
+const allowedOrigins = new Set(
+  [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3000",
+    "https://code-mentor-roan.vercel.app",
+    process.env.FRONTEND_URL,
+  ].filter(Boolean)
+);
+
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "https://code-mentor-roan.vercel.app",
-    ],
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.has(origin) ||
+        /^https:\/\/[a-zA-Z0-9-]+\.vercel\.app$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );

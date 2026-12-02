@@ -32,7 +32,13 @@ const Register = () => {
       });
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed");
+      if (!err.response) {
+        setError(
+          "Cannot reach API server. The backend may be waking up or blocked by CORS — please retry in a few seconds."
+        );
+      } else {
+        setError(err.response?.data?.message || "Registration failed");
+      }
     } finally {
       setLoading(false);
     }

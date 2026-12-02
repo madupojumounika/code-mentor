@@ -17,7 +17,9 @@ const serializeUser = (user) => ({
 
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
     if (!name || !email || !password) {
       return res.status(400).json({ message: "All fields are required" });
     }
@@ -53,9 +55,13 @@ export const registerUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const rawEmail = String(req.body.email || "").trim();
+    const normalizedEmail = rawEmail.toLowerCase();
+    const password = String(req.body.password || "");
 
-    const user = await User.findOne({ email });
+    const user =
+      (await User.findOne({ email: normalizedEmail })) ||
+      (await User.findOne({ email: rawEmail }));
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials" });
     }

@@ -34,7 +34,13 @@ const Login = () => {
 
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid email or password");
+      if (!err.response) {
+        setError(
+          "Cannot reach API server. The backend may be waking up or blocked by CORS — please retry in a few seconds."
+        );
+      } else {
+        setError(err.response?.data?.message || "Invalid email or password");
+      }
     } finally {
       setLoading(false);
     }

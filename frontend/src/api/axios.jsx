@@ -14,7 +14,7 @@ const baseURL =
 
 const api = axios.create({
   baseURL,
-  timeout: 15000,
+  timeout: isLocalhost && process.env.REACT_APP_FORCE_REMOTE !== "true" ? 15000 : 60000,
   headers: { "Content-Type": "application/json" },
 });
 
