@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="cmBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="50%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#9A3412"/>
+    </linearGradient>
+    <linearGradient id="cmInner" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B18"/>
+      <stop offset="100%" stop-color="#0F0E0D"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#cmBg)"/>
+  <rect x="6" y="6" width="52" height="52" rx="12" fill="url(#cmInner)"/>
+  <path d="M18 22L30 32L18 42" stroke="#FAF5EE" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="33" y1="42" x2="47" y2="42" stroke="#FB923C" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="45" cy="21" r="4" fill="#FB923C"/>
+</svg>
