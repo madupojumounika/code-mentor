@@ -39,12 +39,25 @@ const UNORDERED_DEEP_SLUGS = new Set([
   "palindrome-partitioning",
 ]);
 
-const runCommand = (cmd) =>
+const runCommand = (cmd, timeoutMs = 15000) =>
   new Promise((resolve, reject) => {
-    exec(cmd, { timeout: 10000, maxBuffer: 5 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) return reject(stderr || stdout || err.message);
-      resolve(String(stdout || "").trim());
-    });
+    exec(
+      cmd,
+      { timeout: timeoutMs, maxBuffer: 5 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) {
+          if (err.killed || err.signal === "SIGTERM") {
+            return reject(
+              stderr
+                ? `${stderr}\nTime Limit Exceeded (${Math.round(timeoutMs / 1000)}s)`
+                : `Time Limit Exceeded (${Math.round(timeoutMs / 1000)}s)`
+            );
+          }
+          return reject(stderr || stdout || err.message);
+        }
+        resolve(String(stdout || "").trim());
+      }
+    );
   });
 
 const runPythonCommand = async (file) => {
@@ -496,8 +509,8 @@ except Exception:
           ? code
           : `import java.util.*;\n${code}`;
         fs.writeFileSync(javaFile, finalCode);
-        await runCommand(`javac "${javaFile}"`);
-        stdout = await runCommand(`java -cp "${TEMP_DIR}" ${className}`);
+        await runCommand(`javac -J-Xms32m -J-Xmx192m "${javaFile}"`, 30000);
+        stdout = await runCommand(`java -Xms16m -Xmx128m -cp "${TEMP_DIR}" ${className}`, 15000);
       } else {
         const solFile = path.join(TEMP_DIR, "Solution.java");
         const mainFile = path.join(TEMP_DIR, "Main.java");
@@ -509,8 +522,8 @@ except Exception:
           mainFile,
           `public class Main { public static void main(String[] args) { System.out.print("Compiled successfully. Add a main() method or custom test to inspect output."); } }`
         );
-        await runCommand(`javac "${solFile}" "${mainFile}"`);
-        stdout = await runCommand(`java -cp "${TEMP_DIR}" Main`);
+        await runCommand(`javac -J-Xms32m -J-Xmx192m "${solFile}" "${mainFile}"`, 30000);
+        stdout = await runCommand(`java -Xms16m -Xmx128m -cp "${TEMP_DIR}" Main`, 15000);
       }
     } else if (language === "cpp") {
       const cppFile = path.join(TEMP_DIR, "main.cpp");
@@ -521,8 +534,8 @@ except Exception:
         ? `#include <iostream>\n#include <vector>\n#include <string>\n#include <unordered_map>\n#include <unordered_set>\n#include <algorithm>\nusing namespace std;\n${code}`
         : `#include <iostream>\n#include <vector>\n#include <string>\n#include <unordered_map>\n#include <unordered_set>\n#include <algorithm>\nusing namespace std;\n${code}\nint main(){ cout << "Compiled C++17 successfully."; return 0; }`;
       fs.writeFileSync(cppFile, finalCode);
-      await runCommand(`g++ -std=c++17 "${cppFile}" -o "${exeFile}"`);
-      stdout = await runCommand(`"${exeFile}"`);
+      await runCommand(`g++ -O0 -std=c++17 "${cppFile}" -o "${exeFile}"`, 30000);
+      stdout = await runCommand(`"${exeFile}"`, 15000);
     }
 
     return [
@@ -571,6 +584,475 @@ export const runCode = async (
   const results = [];
 
   try {
+    if (language === "java" && Array.isArray(testCases) && testCases.length > 0) {
+      const solutionFile = path.join(TEMP_DIR, "Solution.java");
+      const mainFile = path.join(TEMP_DIR, "Main.java");
+
+      let finalCode = code;
+      if (!code.includes("class Solution")) {
+        finalCode = `import java.util.*;\npublic class Solution {\n${code}\n}`;
+      } else {
+        finalCode = code.includes("import java.")
+          ? code
+          : `import java.util.*;\n${code}`;
+      }
+      fs.writeFileSync(solutionFile, finalCode);
+
+      const sig = parseJavaSignature(code);
+      const targetExpr = sig.isStatic ? "Solution" : "new Solution()";
+
+      const caseMethods = testCases
+        .map((tc, idx) => {
+          const parsed = JSON.parse(tc.input);
+          const argValues = Array.isArray(parsed) ? parsed : [parsed];
+          const argDeclarations = argValues
+            .map((v, aIdx) => {
+              const pType = sig.params[aIdx]?.type || "";
+              return `      var __arg${aIdx} = ${toJavaLiteral(v, pType)};`;
+            })
+            .join("\n");
+          const argCallList = argValues.map((_, aIdx) => `__arg${aIdx}`).join(", ");
+          const callStmt =
+            sig.returnType === "void"
+              ? `      ${targetExpr}.${sig.methodName}(${argCallList});\n      Object result = __arg0;`
+              : `      Object result = ${targetExpr}.${sig.methodName}(${argCallList});`;
+
+          return `  static void runCase${idx}(java.io.PrintStream realOut) {
+    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+    java.io.PrintStream cap = new java.io.PrintStream(baos);
+    System.setOut(cap);
+    long t0 = System.nanoTime();
+    try {
+${argDeclarations}
+${callStmt}
+      cap.flush();
+      long ms = Math.max(1L, (System.nanoTime() - t0) / 1000000L);
+      System.setOut(realOut);
+      realOut.println("__CM_CASE_${idx}_START__");
+      realOut.println(ms);
+      realOut.print(baos.toString());
+      realOut.println("\\n__CM_CASE_${idx}_VAL__");
+      realOut.println(toJson(result));
+      realOut.println("__CM_CASE_${idx}_END__");
+    } catch (Throwable e) {
+      cap.flush();
+      long ms = Math.max(1L, (System.nanoTime() - t0) / 1000000L);
+      System.setOut(realOut);
+      realOut.println("__CM_CASE_${idx}_START__");
+      realOut.println(ms);
+      realOut.print(baos.toString());
+      realOut.println("\\n__CM_CASE_${idx}_VAL__");
+      realOut.println("Runtime Error: " + (e.getMessage() != null ? e.getMessage() : e.toString()));
+      realOut.println("__CM_CASE_${idx}_END__");
+    }
+  }`;
+        })
+        .join("\n");
+
+      const mainCalls = testCases.map((_, idx) => `    runCase${idx}(realOut);`).join("\n");
+
+      fs.writeFileSync(
+        mainFile,
+        `import java.util.*;
+class TreeNode{
+  int val;
+  TreeNode left,right;
+  TreeNode(int x){val=x;}
+  TreeNode(int x, TreeNode l, TreeNode r){val=x; left=l; right=r;}
+}
+class ListNode{
+  int val;
+  ListNode next;
+  ListNode(int x){val=x;}
+  ListNode(int x, ListNode n){val=x; next=n;}
+}
+public class Main{
+static TreeNode buildTree(Integer[] arr){
+  if(arr==null || arr.length==0 || arr[0]==null) return null;
+  TreeNode root=new TreeNode(arr[0]);
+  Queue<TreeNode> q=new LinkedList<>();
+  q.add(root);
+  int i=1;
+  while(!q.isEmpty() && i<arr.length){
+    TreeNode node=q.poll();
+    if(i<arr.length && arr[i]!=null){
+      node.left=new TreeNode(arr[i]);
+      q.add(node.left);
+    }
+    i++;
+    if(i<arr.length && arr[i]!=null){
+      node.right=new TreeNode(arr[i]);
+      q.add(node.right);
+    }
+    i++;
+  }
+  return root;
+}
+static ListNode buildList(int[] arr){
+  ListNode dummy=new ListNode(0);
+  ListNode cur=dummy;
+  for(int v:arr){
+    cur.next=new ListNode(v);
+    cur=cur.next;
+  }
+  return dummy.next;
+}
+static String jsonEscape(String s){
+  if(s==null) return "null";
+  return "\\"" + s.replace("\\\\","\\\\\\\\").replace("\\"","\\\\\\"") + "\\"";
+}
+static String toJson(Object obj){
+  if(obj == null) return "null";
+  if(obj instanceof Boolean || obj instanceof Number) return String.valueOf(obj);
+  if(obj instanceof Character) return jsonEscape(String.valueOf(obj));
+  if(obj instanceof String) return jsonEscape((String)obj);
+  if(obj instanceof ListNode){
+    List<Integer> list=new ArrayList<>();
+    ListNode cur=(ListNode)obj;
+    int steps=0;
+    while(cur!=null && steps<10000){
+      list.add(cur.val);
+      cur=cur.next;
+      steps++;
+    }
+    return list.toString().replace(" ","");
+  }
+  if(obj instanceof TreeNode){
+    List<String> out=new ArrayList<>();
+    Queue<TreeNode> q=new LinkedList<>();
+    q.add((TreeNode)obj);
+    while(!q.isEmpty() && out.size()<10000){
+      TreeNode n=q.poll();
+      if(n!=null){
+        out.add(String.valueOf(n.val));
+        q.add(n.left);
+        q.add(n.right);
+      } else {
+        out.add("null");
+      }
+    }
+    while(!out.isEmpty() && out.get(out.size()-1).equals("null")) out.remove(out.size()-1);
+    return "[" + String.join(",", out) + "]";
+  }
+  if(obj instanceof int[]) return Arrays.toString((int[])obj).replace(" ","");
+  if(obj instanceof long[]) return Arrays.toString((long[])obj).replace(" ","");
+  if(obj instanceof double[]) return Arrays.toString((double[])obj).replace(" ","");
+  if(obj instanceof boolean[]) return Arrays.toString((boolean[])obj).replace(" ","");
+  if(obj instanceof char[]){
+    char[] arr=(char[])obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<arr.length;i++){
+      if(i>0) sb.append(",");
+      sb.append(jsonEscape(String.valueOf(arr[i])));
+    }
+    return sb.append("]").toString();
+  }
+  if(obj instanceof String[]){
+    String[] arr=(String[])obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<arr.length;i++){
+      if(i>0) sb.append(",");
+      sb.append(jsonEscape(arr[i]));
+    }
+    return sb.append("]").toString();
+  }
+  if(obj instanceof int[][]) return Arrays.deepToString((int[][])obj).replace(" ","");
+  if(obj instanceof char[][]){
+    char[][] mat=(char[][])obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<mat.length;i++){
+      if(i>0) sb.append(",");
+      sb.append(toJson(mat[i]));
+    }
+    return sb.append("]").toString();
+  }
+  if(obj instanceof String[][]){
+    String[][] mat=(String[][])obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<mat.length;i++){
+      if(i>0) sb.append(",");
+      sb.append(toJson(mat[i]));
+    }
+    return sb.append("]").toString();
+  }
+  if(obj instanceof List<?>){
+    List<?> list=(List<?>)obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<list.size();i++){
+      if(i>0) sb.append(",");
+      sb.append(toJson(list.get(i)));
+    }
+    return sb.append("]").toString();
+  }
+  if(obj instanceof Object[]){
+    Object[] arr=(Object[])obj;
+    StringBuilder sb=new StringBuilder("[");
+    for(int i=0;i<arr.length;i++){
+      if(i>0) sb.append(",");
+      sb.append(toJson(arr[i]));
+    }
+    return sb.append("]").toString();
+  }
+  return jsonEscape(String.valueOf(obj));
+}
+${caseMethods}
+public static void main(String[] args){
+  java.io.PrintStream realOut = System.out;
+${mainCalls}
+}
+}`
+      );
+
+      const batchStart = Date.now();
+      try {
+        await runCommand(
+          `javac -J-Xms32m -J-Xmx192m "${solutionFile}" "${mainFile}"`,
+          35000
+        );
+        const rawBatch = await runCommand(
+          `java -Xms16m -Xmx128m -cp "${TEMP_DIR}" Main`,
+          20000
+        );
+
+        testCases.forEach((tc, idx) => {
+          const { input, output: expected } = tc;
+          const startMarker = `__CM_CASE_${idx}_START__`;
+          const valMarker = `__CM_CASE_${idx}_VAL__`;
+          const endMarker = `__CM_CASE_${idx}_END__`;
+          const sIdx = rawBatch.indexOf(startMarker);
+          const vIdx = rawBatch.indexOf(valMarker);
+          const eIdx = rawBatch.indexOf(endMarker);
+
+          if (sIdx === -1 || vIdx === -1 || eIdx === -1) {
+            results.push({
+              input,
+              expected,
+              output: "Runtime Error: Case output missing",
+              stdout: "",
+              passed: false,
+              status: "Runtime Error",
+              execTimeMs: Date.now() - batchStart,
+            });
+            return;
+          }
+
+          const headBlock = rawBatch
+            .slice(sIdx + startMarker.length, vIdx)
+            .trim()
+            .split(/\r?\n/);
+          const caseMs = parseInt(headBlock[0], 10) || 1;
+          const caseStdout = headBlock.slice(1).join("\n").trim();
+          const actualOutput = rawBatch.slice(vIdx + valMarker.length, eIdx).trim();
+
+          if (/^Runtime Error/i.test(actualOutput)) {
+            results.push({
+              input,
+              expected,
+              output: actualOutput,
+              stdout: caseStdout,
+              passed: false,
+              status: "Runtime Error",
+              execTimeMs: caseMs,
+            });
+          } else {
+            const passed =
+              expected !== undefined
+                ? compareOutputs(actualOutput, expected, problemSlug)
+                : true;
+            results.push({
+              input,
+              expected,
+              output: actualOutput,
+              stdout: caseStdout,
+              passed,
+              status:
+                expected === undefined
+                  ? "Executed"
+                  : passed
+                  ? "Passed"
+                  : "Wrong Answer",
+              execTimeMs: caseMs,
+            });
+          }
+        });
+      } catch (err) {
+        const msg = formatCompilerError("java", err);
+        testCases.forEach((tc) => {
+          results.push({
+            input: tc.input,
+            expected: tc.output,
+            output: msg,
+            stdout: "",
+            passed: false,
+            status: "Error",
+            execTimeMs: Date.now() - batchStart,
+          });
+        });
+      }
+      callback(results);
+      return;
+    }
+
+    if (language === "cpp" && Array.isArray(testCases) && testCases.length > 0) {
+      const cppFile = path.join(TEMP_DIR, "main.cpp");
+      const isWindows = process.platform === "win32";
+      const exeFile = path.join(TEMP_DIR, isWindows ? "solution.exe" : "solution");
+      const cppMeta = parseCppParams(code);
+
+      const caseFns = testCases
+        .map((tc, idx) => {
+          const parsed = JSON.parse(tc.input);
+          const argValues = Array.isArray(parsed) ? parsed : [parsed];
+          const argDeclarations = argValues
+            .map((v, aIdx) => `    auto __arg${aIdx} = ${toCppLiteral(v, cppMeta.params[aIdx] || "")};`)
+            .join("\n");
+          const argList = argValues.map((_, aIdx) => `__arg${aIdx}`).join(", ");
+          const caller = cppMeta.hasSolutionClass ? `    Solution __sol;\n` : "";
+          const invokeExpr = cppMeta.hasSolutionClass
+            ? `__sol.${cppMeta.fnName}(${argList})`
+            : `${cppMeta.fnName}(${argList})`;
+          const invokeBlock =
+            cppMeta.returnType === "void"
+              ? `${caller}    ${invokeExpr};\n    printResult(__arg0);`
+              : `${caller}    auto result = ${invokeExpr};\n    printResult(result);`;
+
+          return `void __cm_case_${idx}() {
+    cout << "__CM_CASE_${idx}_START__" << "\\n";
+    try {
+${argDeclarations}
+${invokeBlock}
+        cout << "\\n__CM_CASE_${idx}_END__\\n";
+    } catch (...) {
+        cout << "Runtime Error\\n__CM_CASE_${idx}_END__\\n";
+    }
+}`;
+        })
+        .join("\n");
+
+      const caseCalls = testCases.map((_, idx) => `    __cm_case_${idx}();`).join("\n");
+
+      fs.writeFileSync(
+        cppFile,
+        `#include <iostream>
+#include <vector>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <map>
+#include <set>
+#include <algorithm>
+#include <stack>
+#include <queue>
+#include <cmath>
+using namespace std;
+
+void printResult(const bool& b) { cout << (b ? "true" : "false"); }
+void printResult(const char& c) { cout << "\\"" << string(1, c) << "\\""; }
+void printResult(const string& s) { cout << "\\"" << s << "\\""; }
+template<typename T>
+void printResult(const T& t) { cout << t; }
+template<typename T>
+void printResult(const vector<T>& v) {
+    cout << "[";
+    for(size_t i = 0; i < v.size(); i++) {
+        printResult(v[i]);
+        if(i != v.size() - 1) cout << ",";
+    }
+    cout << "]";
+}
+
+${code}
+
+${caseFns}
+
+int main() {
+${caseCalls}
+    return 0;
+}
+`
+      );
+
+      const batchStart = Date.now();
+      try {
+        await runCommand(`g++ -O0 -std=c++17 "${cppFile}" -o "${exeFile}"`, 35000);
+        const rawBatch = await runCommand(`"${exeFile}"`, 20000);
+
+        testCases.forEach((tc, idx) => {
+          const { input, output: expected } = tc;
+          const startMarker = `__CM_CASE_${idx}_START__`;
+          const endMarker = `__CM_CASE_${idx}_END__`;
+          const sIdx = rawBatch.indexOf(startMarker);
+          const eIdx = rawBatch.indexOf(endMarker);
+
+          if (sIdx === -1 || eIdx === -1) {
+            results.push({
+              input,
+              expected,
+              output: "Runtime Error",
+              stdout: "",
+              passed: false,
+              status: "Runtime Error",
+              execTimeMs: Date.now() - batchStart,
+            });
+            return;
+          }
+
+          const lines = rawBatch
+            .slice(sIdx + startMarker.length, eIdx)
+            .trim()
+            .split(/\r?\n/);
+          const actualOutput = lines.pop() || "";
+          const caseStdout = lines.join("\n").trim();
+
+          if (/^Runtime Error/i.test(actualOutput)) {
+            results.push({
+              input,
+              expected,
+              output: actualOutput,
+              stdout: caseStdout,
+              passed: false,
+              status: "Runtime Error",
+              execTimeMs: Math.max(1, Math.round((Date.now() - batchStart) / testCases.length)),
+            });
+          } else {
+            const passed =
+              expected !== undefined
+                ? compareOutputs(actualOutput, expected, problemSlug)
+                : true;
+            results.push({
+              input,
+              expected,
+              output: actualOutput,
+              stdout: caseStdout,
+              passed,
+              status:
+                expected === undefined
+                  ? "Executed"
+                  : passed
+                  ? "Passed"
+                  : "Wrong Answer",
+              execTimeMs: Math.max(1, Math.round((Date.now() - batchStart) / testCases.length)),
+            });
+          }
+        });
+      } catch (err) {
+        const msg = formatCompilerError("cpp", err);
+        testCases.forEach((tc) => {
+          results.push({
+            input: tc.input,
+            expected: tc.output,
+            output: msg,
+            stdout: "",
+            passed: false,
+            status: "Error",
+            execTimeMs: Date.now() - batchStart,
+          });
+        });
+      }
+      callback(results);
+      return;
+    }
+
     for (const tc of testCases) {
       const { input, output: expected } = tc;
       let actualOutput = "";
