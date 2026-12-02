@@ -31,18 +31,15 @@ A full-stack **MERN + Docker + Groq AI** coding interview preparation platform f
 ## 🏗 System Architecture
 
 ```mermaid
-flowchart TD
-    Client["React + Tailwind Frontend (Vercel)"] -->|"REST API (/api/*)"| Server["Express API Server (Render Docker)"]
-    Client -->|"Instant JS Fallback"| BrowserJS["In-Browser JS Runner"]
-    Server --> Auth["JWT Auth & Analytics Controllers"]
-    Server --> Runner["Multi-Language Runner (Node, Python3, javac, g++)"]
-    Server --> AI["Groq AI + Rule-Based Analyzer"]
-    Auth --> DB[("MongoDB Atlas")]
-    AI --> DB
+flowchart LR
+    UI["React UI (Vercel)"] -->|"REST API"| API["Express + Docker (Render)"]
+    API --> Run["JS / Python / Java / C++ Runner"]
+    API --> AI["Groq AI + Rule Review"]
+    API --> DB[("MongoDB Atlas")]
 ```
 
 <div align="center">
-  <img src="./frontend/public/og-banner.jpg" alt="CodeMentor Simulator Preview" width="620" />
+  <img src="./frontend/public/og-banner.jpg" alt="CodeMentor Simulator Preview" width="520" />
 </div>
 
 ---
