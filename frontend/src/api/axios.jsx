@@ -5,12 +5,12 @@ const isLocalhost =
   (window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1");
 
+const REMOTE_FALLBACK_URL = "https://code-mentor-api.onrender.com";
+
 const baseURL =
   isLocalhost && process.env.REACT_APP_FORCE_REMOTE !== "true"
     ? "http://localhost:5000/api"
-    : process.env.REACT_APP_API_URL
-    ? `${process.env.REACT_APP_API_URL}/api`
-    : "http://localhost:5000/api";
+    : `${process.env.REACT_APP_API_URL || REMOTE_FALLBACK_URL}/api`;
 
 const api = axios.create({
   baseURL,
