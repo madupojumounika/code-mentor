@@ -1,6 +1,13 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
-import { runCodeOnly, submitCode, getAllProblems, getProblemById } from "../controllers/simulatorController.js";
+import {
+  runCodeOnly,
+  submitCode,
+  getAllProblems,
+  getProblemById,
+  getUserSubmissions,
+  getSubmissionById,
+} from "../controllers/simulatorController.js";
 
 const router = express.Router();
 
@@ -11,5 +18,9 @@ router.get("/problem/:id", getProblemById);
 // Run & Submit
 router.post("/run", runCodeOnly);
 router.post("/submit", protect, submitCode);
+
+// Submission history
+router.get("/submissions", protect, getUserSubmissions);
+router.get("/submissions/:id", protect, getSubmissionById);
 
 export default router;

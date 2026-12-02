@@ -2,48 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root {
-  height: 100%;
+html,
+body,
+#root {
+  min-height: 100%;
   margin: 0;
   padding: 0;
-  background: linear-gradient(to right, #4f46e5, #a78bfa); 
-  background-attachment: fixed;
-}
-
-body {
-  @apply font-sans;
-}
-
-@keyframes bounce-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 2s infinite;
-}
-
-@keyframes gradientBG {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animated-gradient {
-  background-size: 200% 200%;
-  animation: gradientBG 15s ease infinite;
-}
-
-html {
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: #FAF5EC;
+  color: #1C1917;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html.dark {
+  background-color: #0F0E0D;
+  color: #F5F2EC;
+}
+
+body {
+  @apply font-sans antialiased bg-cream-100 text-stone-900 dark:bg-obsidian-950 dark:text-cream-50;
+}
+
+/* Subtle architectural grid for editorial hero & surfaces */
+.bg-editorial-grid {
+  background-image: linear-gradient(to right, rgba(212, 190, 162, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 190, 162, 0.22) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .bg-editorial-grid {
+  background-image: linear-gradient(to right, rgba(74, 67, 60, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(74, 67, 60, 0.22) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4BEA2;
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #36312C;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #EA580C;
 }

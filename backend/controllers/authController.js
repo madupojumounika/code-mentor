@@ -2,9 +2,25 @@ import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+const serializeUser = (user) => ({
+  _id: user._id,
+  userId: user._id,
+  name: user.name,
+  email: user.email,
+  targetRole: user.targetRole || "Software Engineer",
+  preferredLanguage: user.preferredLanguage || "javascript",
+  bio: user.bio || "",
+  problemsSolved: user.problemsSolved || 0,
+  avgScore: user.avgScore || 0,
+  streak: user.streak || 0,
+});
+
 export const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -16,7 +32,7 @@ export const registerUser = async (req, res) => {
     const user = await User.create({
       name,
       email,
-      password: hashedPassword, 
+      password: hashedPassword,
     });
 
     const token = jwt.sign(
@@ -27,16 +43,13 @@ export const registerUser = async (req, res) => {
 
     res.status(201).json({
       token,
-      userId: user._id,
-      name: user.name,
-      email: user.email,
+      ...serializeUser(user),
     });
   } catch (err) {
     console.error("Error in registerUser:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
-
 
 export const loginUser = async (req, res) => {
   try {
@@ -47,7 +60,7 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password); 
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid credentials" });
     }
@@ -60,9 +73,7 @@ export const loginUser = async (req, res) => {
 
     res.json({
       token,
-      userId: user._id,
-      name: user.name,
-      email: user.email,
+      ...serializeUser(user),
     });
   } catch (err) {
     console.error("Error in loginUser:", err);
@@ -70,13 +81,102 @@ export const loginUser = async (req, res) => {
   }
 };
 
-
 export const getProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select("-password"); 
+    const user = await User.findById(req.user._id || req.user.id).select("-password");
+    if (!user) return res.status(404).json({ message: "User not found" });
     res.json(user);
   } catch (err) {
     console.error("Error in getProfile:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, targetRole, preferredLanguage, bio } = req.body;
+    const user = await User.findById(req.user._id || req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    if (name && name.trim()) user.name = name.trim();
+    if (targetRole !== undefined) user.targetRole = targetRole.trim() || "Software Engineer";
+    if (preferredLanguage) user.preferredLanguage = preferredLanguage;
+    if (bio !== undefined) user.bio = bio;
+
+    await user.save();
+
+    res.json({
+      message: "Profile updated",
+      user: serializeUser(user),
+    });
+  } catch (err) {
+    console.error("Error in updateProfile:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const updateProblemStatus = async (req, res) => {
+  try {
+    const { problemId, action, note } = req.body;
+    if (!problemId) {
+      return res.status(400).json({ message: "problemId is required" });
+    }
+
+    const user = await User.findById(req.user._id || req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const pid = String(problemId);
+
+    if (action === "toggleSolved") {
+      const solved = new Set((user.solvedProblemIds || []).map(String));
+      if (solved.has(pid)) {
+        solved.delete(pid);
+      } else {
+        solved.add(pid);
+        user.totalScore += 50;
+        const today = new Date().toISOString().slice(0, 10);
+        if (user.lastSolvedDate !== today) {
+          const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+          user.streak = user.lastSolvedDate === yesterday ? (user.streak || 0) + 1 : 1;
+          user.lastSolvedDate = today;
+        }
+      }
+      user.solvedProblemIds = Array.from(solved);
+      user.problemsSolved = user.solvedProblemIds.length;
+    } else if (action === "toggleBookmark") {
+      const bm = new Set((user.bookmarkedProblemIds || []).map(String));
+      if (bm.has(pid)) bm.delete(pid);
+      else bm.add(pid);
+      user.bookmarkedProblemIds = Array.from(bm);
+    } else if (action === "toggleRevision") {
+      const rev = new Set((user.revisionProblemIds || []).map(String));
+      if (rev.has(pid)) rev.delete(pid);
+      else rev.add(pid);
+      user.revisionProblemIds = Array.from(rev);
+    } else if (action === "saveNote") {
+      const existingIdx = (user.problemNotes || []).findIndex(
+        (n) => String(n.problemId) === pid
+      );
+      if (existingIdx !== -1) {
+        user.problemNotes[existingIdx].note = note || "";
+      } else {
+        user.problemNotes.push({ problemId: pid, note: note || "" });
+      }
+      user.markModified("problemNotes");
+    }
+
+    await user.save();
+
+    res.json({
+      solvedProblemIds: user.solvedProblemIds,
+      bookmarkedProblemIds: user.bookmarkedProblemIds,
+      revisionProblemIds: user.revisionProblemIds,
+      problemNotes: user.problemNotes,
+      problemsSolved: user.problemsSolved,
+      streak: user.streak,
+    });
+  } catch (err) {
+    console.error("updateProblemStatus error:", err);
     res.status(500).json({ message: "Server error" });
   }
 };

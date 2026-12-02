@@ -1,9 +1,9 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useState, useRef, useEffect } from "react";
 import {
-  FaRobot,
+  FaTerminal,
   FaHome,
   FaCode,
   FaChartLine,
@@ -11,6 +11,13 @@ import {
   FaSun,
   FaBars,
   FaTimes,
+  FaListUl,
+  FaStopwatch,
+  FaRoute,
+  FaTrophy,
+  FaRobot,
+  FaUserCog,
+  FaSignOutAlt,
 } from "react-icons/fa";
 
 const DashboardNavbar = () => {
@@ -24,16 +31,16 @@ const DashboardNavbar = () => {
 
   const handleLogout = () => {
     logout();
+    setOpenProfile(false);
     navigate("/");
   };
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-2 px-3 py-2 rounded-lg transition
-     ${
-       isActive
-         ? "bg-white/20 text-white"
-         : "text-white/90 hover:bg-white/10"
-     }`;
+    `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+      isActive
+        ? "bg-ember-600 text-white dark:bg-ember-500 dark:text-obsidian-950 shadow-sm"
+        : "text-stone-700 dark:text-stone-300 hover:bg-cream-200 dark:hover:bg-obsidian-800 hover:text-ember-600 dark:hover:text-ember-400"
+    }`;
 
   useEffect(() => {
     const handler = (e) => {
@@ -46,80 +53,106 @@ const DashboardNavbar = () => {
   }, []);
 
   const menuItems = [
-    { name: "Home", path: "/", icon: <FaHome /> },
-    { name: "Dashboard", path: "/dashboard", icon: <FaHome /> },
-    { name: "Simulator", path: "/simulator", icon: <FaCode /> },
-    { name: "Skills", path: "/skills", icon: <FaChartLine /> },
+    { name: "Dashboard", path: "/dashboard", icon: <FaHome className="text-xs" /> },
+    { name: "DSA Sheet", path: "/problems", icon: <FaListUl className="text-xs" /> },
+    { name: "Simulator", path: "/simulator", icon: <FaCode className="text-xs" /> },
+    { name: "Mock Interview", path: "/interview", icon: <FaStopwatch className="text-xs" /> },
+    { name: "Paths", path: "/paths", icon: <FaRoute className="text-xs" /> },
+    { name: "Skills", path: "/skills", icon: <FaChartLine className="text-xs" /> },
+    { name: "AI Review", path: "/feedback", icon: <FaRobot className="text-xs" /> },
+    { name: "Leaderboard", path: "/leaderboard", icon: <FaTrophy className="text-xs" /> },
   ];
 
   return (
-    <nav className="w-full sticky top-0 z-50 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 shadow-lg">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+    <nav className="w-full sticky top-0 z-50 bg-cream-50/95 dark:bg-obsidian-950/95 backdrop-blur-md border-b border-cream-300 dark:border-obsidian-800">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-4">
+        <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-ember-600 text-white flex items-center justify-center shadow-sm">
+            <FaTerminal className="text-xs" />
+          </div>
+          <span className="text-lg font-extrabold text-stone-900 dark:text-cream-50 tracking-tight">
+            Code<span className="text-ember-600 dark:text-ember-400">Mentor</span>
+          </span>
+        </Link>
 
-        {/* Logo */}
-        <div
-          onClick={() => navigate("/")}
-          className="flex items-center gap-3 cursor-pointer"
-        >
-          <FaRobot className="text-white text-3xl" />
-          <h1 className="text-2xl font-bold text-white">Code Mentor</h1>
-        </div>
-
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden xl:flex items-center gap-1 overflow-x-auto">
           {menuItems.map((item) => (
             <NavLink key={item.name} to={item.path} className={linkClass}>
-              {item.icon} {item.name}
+              {item.icon}
+              <span>{item.name}</span>
             </NavLink>
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-full bg-white/20 hover:bg-white/30 transition text-white"
+            title={theme === "dark" ? "Switch to Cream Light" : "Switch to Obsidian Dark"}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-300 dark:border-obsidian-700 bg-cream-100 dark:bg-obsidian-900 text-stone-700 dark:text-stone-300 hover:border-ember-400 text-xs font-semibold transition-colors"
           >
-            {theme === "dark" ? <FaSun /> : <FaMoon />}
+            {theme === "dark" ? (
+              <>
+                <FaSun className="text-ember-400" />
+                <span className="hidden sm:inline">Cream</span>
+              </>
+            ) : (
+              <>
+                <FaMoon className="text-ember-600" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
           </button>
 
           {user && (
             <div className="relative" ref={dropdownRef}>
-              <button onClick={() => setOpenProfile(!openProfile)}>
-                {user.profileImage ? (
-                  <img
-                    src={user.profileImage}
-                    alt="profile"
-                    className="w-9 h-9 rounded-full object-cover border-2 border-white"
-                  />
-                ) : (
-                  <div className="w-9 h-9 rounded-full bg-white text-indigo-600 flex items-center justify-center font-bold">
-                    {user.name?.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 border-2 border-white rounded-full"></span>
+              <button
+                onClick={() => setOpenProfile(!openProfile)}
+                className="flex items-center gap-2 p-1 pr-2.5 rounded-full border border-cream-300 dark:border-obsidian-700 bg-cream-100 dark:bg-obsidian-900 hover:border-ember-400 transition-colors"
+              >
+                <div className="w-7 h-7 rounded-full bg-ember-600 text-white flex items-center justify-center text-xs font-bold">
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </div>
+                <span className="hidden sm:inline text-xs font-semibold text-stone-800 dark:text-cream-100 max-w-[100px] truncate">
+                  {user.name}
+                </span>
               </button>
 
               {openProfile && (
-                <div className="absolute right-0 mt-3 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-lg text-gray-800 dark:text-white p-4">
-                  <div className="border-b pb-2 mb-3">
-                    <p className="font-semibold">{user.name}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                <div className="absolute right-0 mt-2.5 w-60 bg-cream-50 dark:bg-obsidian-900 border border-cream-300 dark:border-obsidian-700 rounded-2xl shadow-editorial-lg p-3 z-50">
+                  <div className="border-b border-cream-200 dark:border-obsidian-800 pb-2.5 mb-2 px-2">
+                    <p className="font-bold text-sm text-stone-900 dark:text-cream-50 truncate">
+                      {user.name}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
                       {user.email}
                     </p>
                   </div>
                   <button
                     onClick={() => {
+                      navigate("/profile");
+                      setOpenProfile(false);
+                    }}
+                    className="flex items-center gap-2.5 w-full text-left px-2.5 py-2 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800 transition-colors"
+                  >
+                    <FaUserCog className="text-ember-600 dark:text-ember-400" />
+                    Profile &amp; Settings
+                  </button>
+                  <button
+                    onClick={() => {
                       navigate("/dashboard");
                       setOpenProfile(false);
                     }}
-                    className="block w-full text-left px-2 py-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="flex items-center gap-2.5 w-full text-left px-2.5 py-2 rounded-lg text-sm font-medium text-stone-700 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800 transition-colors"
                   >
+                    <FaHome className="text-ember-600 dark:text-ember-400" />
                     Dashboard
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="block w-full text-left px-2 py-2 mt-2 rounded text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    className="flex items-center gap-2.5 w-full text-left px-2.5 py-2 mt-1 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                   >
-                    Logout
+                    <FaSignOutAlt />
+                    Sign out
                   </button>
                 </div>
               )}
@@ -127,25 +160,26 @@ const DashboardNavbar = () => {
           )}
 
           <button
-            className="md:hidden text-white text-2xl"
+            className="xl:hidden p-2 rounded-lg text-stone-700 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800"
             onClick={() => setMobileMenu(!mobileMenu)}
+            aria-label="Toggle navigation"
           >
             {mobileMenu ? <FaTimes /> : <FaBars />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {mobileMenu && (
-        <div className="md:hidden w-full bg-gray-800 text-white px-6 py-4 space-y-2">
+        <div className="xl:hidden border-t border-cream-300 dark:border-obsidian-800 bg-cream-50 dark:bg-obsidian-950 px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
           {menuItems.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
               onClick={() => setMobileMenu(false)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-700"
+              className={linkClass}
             >
-              {item.icon} {item.name}
+              {item.icon}
+              <span>{item.name}</span>
             </NavLink>
           ))}
         </div>

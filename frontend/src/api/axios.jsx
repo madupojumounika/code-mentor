@@ -1,7 +1,20 @@
 import axios from "axios";
 
+const isLocalhost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1");
+
+const baseURL =
+  isLocalhost && process.env.REACT_APP_FORCE_REMOTE !== "true"
+    ? "http://localhost:5000/api"
+    : process.env.REACT_APP_API_URL
+    ? `${process.env.REACT_APP_API_URL}/api`
+    : "http://localhost:5000/api";
+
 const api = axios.create({
-  baseURL: `${process.env.REACT_APP_API_URL}/api`,
+  baseURL,
+  timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -22,22 +35,21 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
 
       const refreshToken = localStorage.getItem("refreshToken");
-      if (!refreshToken) return Promise.reject(error);
+      if (!refreshToken || refreshToken === "undefined") {
+        return Promise.reject(error);
+      }
 
       try {
-        const res = await axios.post(
-          `${process.env.REACT_APP_API_URL}/api/auth/refresh-token`,
-          { token: refreshToken }
-        );
+        const res = await axios.post(`${baseURL}/auth/refresh-token`, {
+          token: refreshToken,
+        });
 
         const newAccessToken = res.data.accessToken;
-
         localStorage.setItem("accessToken", newAccessToken);
-
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
         return api(originalRequest);

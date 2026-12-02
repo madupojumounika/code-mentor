@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
 import Button from "../components/Button";
-import { FaEnvelope, FaLock, FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaEnvelope, FaLock, FaEye, FaEyeSlash, FaCheckCircle } from "react-icons/fa";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -24,83 +24,128 @@ const Login = () => {
       const data = await loginUser({ email, password });
 
       login(data.token, {
-        _id: data.userId,
+        _id: data.userId || data._id,
         name: data.name,
         email: data.email,
+        targetRole: data.targetRole,
+        preferredLanguage: data.preferredLanguage,
+        bio: data.bio,
       });
 
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed");
+      setError(err.response?.data?.message || "Invalid email or password");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100 p-6">
-      <form
-        onSubmit={handleLogin}
-        className="bg-white/80 backdrop-blur-lg p-10 rounded-3xl shadow-2xl w-full max-w-md transition-all duration-300 hover:shadow-purple-300/40"
-      >
-        <h2 className="text-3xl font-bold text-center mb-8 text-gray-800">
-          Welcome Back 👋
-        </h2>
-
-        <div className="relative mb-5">
-          <FaEnvelope className="absolute left-3 top-4 text-gray-400" />
-          <input
-            type="email"
-            placeholder="Email Address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 transition duration-200"
-            required
-          />
-        </div>
-
-        <div className="relative mb-6">
-          <FaLock className="absolute left-3 top-4 text-gray-400" />
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full pl-10 pr-10 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-400 transition duration-200"
-            required
-          />
-          <div
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-4 cursor-pointer text-gray-400 hover:text-purple-500 transition"
-          >
-            {showPassword ? <FaEyeSlash /> : <FaEye />}
+    <div className="min-h-[calc(100vh-4rem)] bg-cream-100 dark:bg-obsidian-950 flex items-center justify-center px-5 py-12">
+      <div className="w-full max-w-4xl grid md:grid-cols-12 bg-cream-50 dark:bg-obsidian-900 border border-cream-300 dark:border-obsidian-700 rounded-3xl shadow-editorial-lg overflow-hidden">
+        <div className="hidden md:flex md:col-span-5 flex-col justify-between p-8 bg-stone-900 dark:bg-obsidian-850 text-cream-50 border-r border-obsidian-800">
+          <div>
+            <span className="inline-block text-xs font-bold uppercase tracking-widest text-ember-400 mb-3">
+              Welcome Back
+            </span>
+            <h2 className="text-3xl font-extrabold leading-tight">
+              Pick up right where you left off.
+            </h2>
+            <p className="mt-3 text-sm text-stone-300 leading-relaxed">
+              Your 350+ DSA Sheet progress, topic accuracy charts, and AI code reviews
+              are synced and ready.
+            </p>
           </div>
+
+          <ul className="space-y-3 text-xs text-stone-300">
+            <li className="flex items-center gap-2.5">
+              <FaCheckCircle className="text-ember-400 shrink-0" />
+              350+ DSA Sheet with direct LeetCode redirects
+            </li>
+            <li className="flex items-center gap-2.5">
+              <FaCheckCircle className="text-ember-400 shrink-0" />
+              Multi-language live judge (JS, Python, Java, C++)
+            </li>
+            <li className="flex items-center gap-2.5">
+              <FaCheckCircle className="text-ember-400 shrink-0" />
+              Timed Mock Interview simulator &amp; diagnostics
+            </li>
+          </ul>
         </div>
 
-        {error && (
-          <p className="text-red-500 text-sm mb-4 text-center">{error}</p>
-        )}
+        <form onSubmit={handleLogin} className="md:col-span-7 p-8 sm:p-10">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-cream-50">
+            Sign in to CodeMentor
+          </h1>
+          <p className="mt-1.5 text-sm text-stone-500 dark:text-stone-400 mb-7">
+            Enter your credentials to access your practice workspace.
+          </p>
 
-        <div className="flex justify-center">
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-40 transition duration-300 hover:scale-105"
-          >
-            {loading ? "Logging in..." : "Login"}
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <FaEnvelope className="absolute left-3.5 top-3.5 text-stone-400 text-sm" />
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-cream-100 dark:bg-obsidian-850 border border-cream-300 dark:border-obsidian-700 text-stone-900 dark:text-cream-50 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-ember-500 text-sm"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-3.5 text-stone-400 text-sm" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-cream-100 dark:bg-obsidian-850 border border-cream-300 dark:border-obsidian-700 text-stone-900 dark:text-cream-50 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-ember-500 text-sm"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-3.5 text-stone-400 hover:text-ember-600 dark:hover:text-ember-400"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs font-medium">
+              {error}
+            </div>
+          )}
+
+          <Button type="submit" disabled={loading} className="w-full mt-6 py-3 text-sm">
+            {loading ? "Signing in..." : "Sign in"}
           </Button>
-        </div>
 
-        <p className="text-sm text-gray-500 text-center mt-6">
-          Don’t have an account?{" "}
-          <span
-            onClick={() => navigate("/register")}
-            className="text-purple-600 font-semibold cursor-pointer hover:underline hover:text-purple-800 transition"
-          >
-            Register
-          </span>
-        </p>
-      </form>
+          <p className="text-sm text-stone-500 dark:text-stone-400 text-center mt-6">
+            New to CodeMentor?{" "}
+            <Link
+              to="/register"
+              className="text-ember-600 dark:text-ember-400 font-semibold hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
+        </form>
+      </div>
     </div>
   );
 };

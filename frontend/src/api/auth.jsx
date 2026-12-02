@@ -3,22 +3,34 @@ import api from "./axios";
 // LOGIN
 export const loginUser = async ({ email, password }) => {
   const res = await api.post("/auth/login", { email, password });
-
-  localStorage.setItem("accessToken", res.data.accessToken);
-  localStorage.setItem("refreshToken", res.data.refreshToken);
-
-  return res.data;
+  const token = res.data.token || res.data.accessToken;
+  if (token) {
+    localStorage.setItem("accessToken", token);
+  }
+  if (res.data.refreshToken) {
+    localStorage.setItem("refreshToken", res.data.refreshToken);
+  }
+  return { ...res.data, token };
 };
 
 // REGISTER
 export const registerUser = async ({ name, email, password }) => {
   const res = await api.post("/auth/register", { name, email, password });
-  return res.data;
+  const token = res.data.token || res.data.accessToken;
+  if (token) {
+    localStorage.setItem("accessToken", token);
+  }
+  return { ...res.data, token };
 };
 
 // GET PROFILE
 export const getProfile = async () => {
-  const res = await api.get("/auth/profile");
+  const res = await api.get("/user/profile");
   return res.data;
 };
 
+// UPDATE PROFILE
+export const updateUserProfile = async (payload) => {
+  const res = await api.put("/user/profile", payload);
+  return res.data;
+};

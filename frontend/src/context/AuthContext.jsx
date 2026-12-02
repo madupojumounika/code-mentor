@@ -8,32 +8,48 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    const token = localStorage.getItem("accessToken"); // ✅ FIX
+    const token = localStorage.getItem("accessToken");
 
-    if (storedUser && token) {
-      setUser({ ...JSON.parse(storedUser), token });
+    if (storedUser && token && token !== "undefined" && token !== "null") {
+      try {
+        setUser({ ...JSON.parse(storedUser), token });
+      } catch {
+        localStorage.removeItem("user");
+        localStorage.removeItem("accessToken");
+      }
     }
 
     setLoading(false);
   }, []);
 
-  // Login
   const login = (token, userData) => {
-    setUser({ ...userData, token });
-
+    const merged = { ...userData, token };
+    setUser(merged);
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("accessToken", token); // already correct
+    if (token) {
+      localStorage.setItem("accessToken", token);
+    }
   };
 
-  // Logout
+  const updateUser = (partialUser) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...partialUser };
+      const { token, ...withoutToken } = updated;
+      localStorage.setItem("user", JSON.stringify(withoutToken));
+      return updated;
+    });
+  };
+
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("accessToken"); // ✅ FIX
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

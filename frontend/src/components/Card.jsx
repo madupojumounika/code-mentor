@@ -1,25 +1,47 @@
 import React from "react";
 import { motion } from "framer-motion";
 
-const Card = ({ title, description, icon, gradient, onClick, animateIcon = true }) => {
+const Card = ({
+  title,
+  description,
+  icon,
+  badge,
+  onClick,
+  className = "",
+}) => {
   return (
     <motion.div
-      className="bg-white rounded-2xl shadow-xl p-6 w-72 flex flex-col items-center cursor-pointer transform transition-all hover:-translate-y-2 hover:shadow-2xl"
       onClick={onClick}
-      whileHover={{ scale: 1.03 }}
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.2 }}
+      className={`group bg-cream-50 dark:bg-obsidian-900 border border-cream-300 dark:border-obsidian-700 rounded-2xl p-7 shadow-editorial hover:shadow-editorial-lg hover:border-ember-400/70 dark:hover:border-ember-500/50 transition-all duration-200 cursor-pointer flex flex-col justify-between ${className}`}
     >
-      {/* Icon Container */}
-      <motion.div
-        className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-gradient-to-r ${gradient}`}
-        whileHover={animateIcon ? { scale: 1.2, rotate: 10 } : {}}
-        transition={{ type: "spring", stiffness: 150 }}
-      >
-        {icon}
-      </motion.div>
+      <div>
+        <div className="flex items-center justify-between mb-5">
+          <div className="w-12 h-12 rounded-xl bg-ember-100 dark:bg-ember-900/30 text-ember-600 dark:text-ember-400 flex items-center justify-center text-xl transition-transform duration-200 group-hover:scale-105">
+            {icon}
+          </div>
+          {badge && (
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream-200 dark:bg-obsidian-800 text-stone-700 dark:text-stone-300">
+              {badge}
+            </span>
+          )}
+        </div>
 
-      {/* Card text*/}
-      <h2 className="text-xl font-semibold mb-2 text-center">{title}</h2>
-      <p className="text-gray-600 text-center">{description}</p>
+        <h3 className="text-lg font-bold text-stone-900 dark:text-cream-50 mb-2 group-hover:text-ember-600 dark:group-hover:text-ember-400 transition-colors">
+          {title}
+        </h3>
+        <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+          {description}
+        </p>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-cream-200 dark:border-obsidian-800 flex items-center text-xs font-semibold text-ember-600 dark:text-ember-400">
+        <span>Open workspace</span>
+        <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-1">
+          →
+        </span>
+      </div>
     </motion.div>
   );
 };

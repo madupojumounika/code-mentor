@@ -1,102 +1,162 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FaRobot } from "react-icons/fa";
+import React, { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { FaTerminal, FaSun, FaMoon, FaBars, FaTimes } from "react-icons/fa";
+import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
 
 const PublicNavbar = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const { user } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleScroll = (id) => {
+  const handleAboutClick = () => {
+    setMobileOpen(false);
     navigate("/");
     setTimeout(() => {
-      const section = document.getElementById(id);
-      section?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("about")?.scrollIntoView({ behavior: "smooth" });
     }, 100);
   };
 
+  const navLinkClass = ({ isActive }) =>
+    `text-sm font-semibold px-3 py-1.5 rounded-lg transition-colors ${
+      isActive
+        ? "text-ember-600 dark:text-ember-400 bg-ember-100/70 dark:bg-ember-900/25"
+        : "text-stone-700 dark:text-stone-300 hover:text-ember-600 dark:hover:text-ember-400 hover:bg-cream-200/70 dark:hover:bg-obsidian-800"
+    }`;
+
   return (
-    <nav className="w-full sticky top-0 z-50 backdrop-blur-xl bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600 shadow-2xl border-b border-white/20">
-      
-      <div className="w-full px-10 py-6 flex justify-between items-center">
-
-        {/* Logo Section */}
-        <div 
-          onClick={() => navigate("/")}
-          className="flex items-center gap-4 cursor-pointer group transition-all duration-500"
-        >
-          <div className="p-3 rounded-2xl bg-white/10 backdrop-blur-md group-hover:bg-white/20 transition-all duration-500">
-            <FaRobot 
-              className="text-white text-4xl transition-all duration-500 
-              group-hover:scale-125 
-              group-hover:rotate-6 
-              group-hover:drop-shadow-[0_0_20px_white]" 
-            />
+    <nav className="w-full sticky top-0 z-50 bg-cream-50/90 dark:bg-obsidian-950/90 backdrop-blur-md border-b border-cream-300 dark:border-obsidian-800">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex justify-between items-center">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-xl bg-ember-600 text-white flex items-center justify-center shadow-sm group-hover:bg-ember-700 transition-colors">
+            <FaTerminal className="text-sm" />
           </div>
+          <span className="text-xl font-extrabold text-stone-900 dark:text-cream-50 tracking-tight">
+            Code<span className="text-ember-600 dark:text-ember-400">Mentor</span>
+          </span>
+        </Link>
 
-          <h1 className="relative text-3xl font-extrabold text-white tracking-wide 
-          transition-all duration-500 
-          group-hover:text-yellow-200 
-          group-hover:drop-shadow-[0_0_20px_white]">
-            Code Mentor
-            <span className="absolute left-0 -bottom-1 w-0 h-1 bg-yellow-300 
-            transition-all duration-500 group-hover:w-full rounded-full"></span>
-          </h1>
-        </div>
-
-        {/* Right Side Buttons */}
-        <div className="flex items-center gap-6">
-
-          {/* Home Button */}
+        <div className="hidden md:flex items-center gap-2">
+          <NavLink to="/problems" className={navLinkClass}>
+            DSA Sheet (350+)
+          </NavLink>
+          <NavLink to="/paths" className={navLinkClass}>
+            Learning Paths
+          </NavLink>
+          <NavLink to="/leaderboard" className={navLinkClass}>
+            Leaderboard
+          </NavLink>
           <button
-            onClick={() => handleScroll("home")}
-            className="relative px-6 py-2.5 text-xl font-semibold tracking-wide
-            text-white rounded-xl border border-white/40
-            backdrop-blur-md transition-all duration-500
-            hover:scale-110 hover:text-yellow-300 hover:border-yellow-300
-            hover:shadow-[0_0_20px_#ffffff] hover:bg-white/10"
-          >
-            Home
-          </button>
-
-          {/* About Button */}
-          <button
-            onClick={() => handleScroll("about")}
-            className="relative px-6 py-2.5 text-xl font-semibold tracking-wide
-            text-white rounded-xl border border-white/40
-            backdrop-blur-md transition-all duration-500
-            hover:scale-110 hover:text-yellow-300 hover:border-yellow-300
-            hover:shadow-[0_0_20px_#ffffff] hover:bg-white/10"
+            onClick={handleAboutClick}
+            className="text-sm font-semibold px-3 py-1.5 rounded-lg text-stone-700 dark:text-stone-300 hover:text-ember-600 dark:hover:text-ember-400 hover:bg-cream-200/70 dark:hover:bg-obsidian-800 transition-colors"
           >
             About
           </button>
+        </div>
 
-          {/* Login Button */}
-          <Link
-            to="/login"
-            className="relative px-6 py-2.5 text-xl font-semibold tracking-wide
-            text-white rounded-xl border border-white/40
-            backdrop-blur-md transition-all duration-500
-            hover:scale-110 hover:text-yellow-300 hover:border-yellow-300
-            hover:shadow-[0_0_20px_#ffffff] hover:bg-white/10"
+        <div className="flex items-center gap-3">
+          <button
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Switch to Cream Light" : "Switch to Obsidian Dark"}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-300 dark:border-obsidian-700 bg-cream-100 dark:bg-obsidian-900 text-stone-700 dark:text-stone-300 hover:border-ember-400 dark:hover:border-ember-500 text-xs font-semibold transition-colors"
           >
-            Login
-          </Link>
+            {theme === "dark" ? (
+              <>
+                <FaSun className="text-ember-400" />
+                <span className="hidden sm:inline">Cream</span>
+              </>
+            ) : (
+              <>
+                <FaMoon className="text-ember-600" />
+                <span className="hidden sm:inline">Dark</span>
+              </>
+            )}
+          </button>
 
-          {/* Get Started Button */}
-          <Link
-            to="/register"
-            className="relative px-7 py-3 font-bold text-white rounded-xl 
-            bg-gradient-to-r from-yellow-400 via-pink-400 to-purple-500 
-            shadow-lg transition-all duration-500 
-            hover:scale-110 hover:shadow-[0_0_25px_white] 
-            overflow-hidden"
+          {user ? (
+            <Link
+              to="/dashboard"
+              className="px-4 py-2 rounded-xl bg-ember-600 hover:bg-ember-700 text-white text-sm font-semibold shadow-sm transition-colors"
+            >
+              Dashboard →
+            </Link>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2.5">
+              <Link
+                to="/login"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-stone-700 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800 transition-colors"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className="px-4 py-2 rounded-xl bg-ember-600 hover:bg-ember-700 text-white text-sm font-semibold shadow-sm transition-colors"
+              >
+                Get Started
+              </Link>
+            </div>
+          )}
+
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="md:hidden p-2 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-cream-200 dark:hover:bg-obsidian-800"
+            aria-label="Toggle menu"
           >
-            <span className="relative z-10">Get Started</span>
-            <span className="absolute inset-0 bg-white opacity-0 
-            hover:opacity-20 transition duration-500"></span>
-          </Link>
-
+            {mobileOpen ? <FaTimes /> : <FaBars />}
+          </button>
         </div>
       </div>
+
+      {mobileOpen && (
+        <div className="md:hidden border-t border-cream-300 dark:border-obsidian-800 bg-cream-50 dark:bg-obsidian-950 px-5 py-4 space-y-2">
+          <NavLink
+            to="/problems"
+            onClick={() => setMobileOpen(false)}
+            className="block px-3 py-2 rounded-lg text-sm font-semibold text-stone-800 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800"
+          >
+            DSA Sheet (350+)
+          </NavLink>
+          <NavLink
+            to="/paths"
+            onClick={() => setMobileOpen(false)}
+            className="block px-3 py-2 rounded-lg text-sm font-semibold text-stone-800 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800"
+          >
+            Learning Paths
+          </NavLink>
+          <NavLink
+            to="/leaderboard"
+            onClick={() => setMobileOpen(false)}
+            className="block px-3 py-2 rounded-lg text-sm font-semibold text-stone-800 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800"
+          >
+            Leaderboard
+          </NavLink>
+          <button
+            onClick={handleAboutClick}
+            className="block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-stone-800 dark:text-stone-200 hover:bg-cream-200 dark:hover:bg-obsidian-800"
+          >
+            About
+          </button>
+          {!user && (
+            <div className="pt-2 flex gap-2">
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 text-center px-4 py-2 rounded-xl border border-cream-300 dark:border-obsidian-700 text-sm font-semibold"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 text-center px-4 py-2 rounded-xl bg-ember-600 text-white text-sm font-semibold"
+              >
+                Get Started
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
     </nav>
   );
 };
